@@ -1,0 +1,42 @@
+# MaaS Subscription: grants access to a model with rate limiting.
+# Replace placeholders: <MODEL_NAME>, <NAMESPACE>
+#
+# CRITICAL CRD naming (these are NOT obvious — verified against actual cluster):
+#   - Kind: MaaSModelRef (NOT ModelRef)
+#   - Kind: MaaSSubscription (NOT Subscription)
+#   - MaaSModelRef uses spec.modelRef (NOT spec.inferenceServiceRef)
+#   - MaaSSubscription uses spec.modelRefs (PLURAL array, NOT spec.modelRef)
+#   - MaaSSubscription uses spec.owner (NOT spec.users)
+#   - Rate limits use tokenRateLimits (NOT rateLimits)
+#
+# If you get validation errors, check the actual schema:
+#   oc explain maasmodelref.spec --recursive
+#   oc explain maassubscription.spec --recursive
+#
+# These CRDs may not exist in all RHOAI versions. Check first:
+#   oc get crd | grep -E "maasmodelref|maassubscription"
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSModelRef
+metadata:
+  name: <MODEL_NAME>-ref
+  namespace: <NAMESPACE>
+spec:
+  modelRef:
+    kind: LLMInferenceService
+    name: <MODEL_NAME>
+---
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSSubscription
+metadata:
+  name: <MODEL_NAME>-default-subscription
+  namespace: <NAMESPACE>
+spec:
+  modelRefs:
+    - name: <MODEL_NAME>-ref
+      namespace: <NAMESPACE>
+      tokenRateLimits:
+        - limit: 100000
+          window: 1m
+  owner:
+    groups:
+      - name: system:authenticated

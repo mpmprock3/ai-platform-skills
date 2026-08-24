@@ -1,0 +1,33 @@
+# MaaS Gateway infrastructure: GatewayClass + Gateway for model inference routing.
+# IMPORTANT: controllerName must match your cluster's gateway controller.
+# ROSA / OpenShift 4.19+: openshift.io/gateway-controller/v1
+# Upstream Istio: istio.io/gateway-controller
+# Check: oc get gatewayclass -o custom-columns='NAME:.metadata.name,CONTROLLER:.spec.controllerName'
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: maas-gateway-class
+spec:
+  controllerName: openshift.io/gateway-controller/v1
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: maas-default-gateway
+  namespace: openshift-ingress
+  labels:
+    gateway.opendatahub.io/maas: "true"
+spec:
+  gatewayClassName: maas-gateway-class
+  listeners:
+    - name: https
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: maas-gateway-tls
+            kind: Secret
+      allowedRoutes:
+        namespaces:
+          from: All

@@ -1,0 +1,12 @@
+# Include only curated skills — add new skill directories here as they're ready
+*
+!.gitignore
+!README.md
+
+# Skills to publish
+!rosa-install/
+!rosa-install/**
+!openshift-ai-install/
+!openshift-ai-install/**
+!maas-configure/
+!maas-configure/**

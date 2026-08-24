@@ -1,0 +1,67 @@
+# LLMInferenceService template for model deployment via MaaS gateway.
+# Replace placeholders: <MODEL_NAME>, <NAMESPACE>, <MODEL_URI>, <HUGGINGFACE_MODEL_ID>,
+#   <VLLM_IMAGE>, <GPU_COUNT>, <MEMORY_REQUEST>, <MEMORY_LIMIT>
+#
+# MODEL URI — two options:
+#   OCI:  oci://registry.redhat.io/rhelai1/modelcar-<model>:<tag>
+#   HF:   hf://<org>/<model>  (downloads from HuggingFace — faster, no RHEL AI entitlement needed)
+#
+#   IMPORTANT: The spec.model.uri field is REQUIRED — you cannot omit it.
+#   If the OCI image pull fails with "unauthorized" (even with global pull secret),
+#   the rhelai1/modelcar-* images need RHEL AI entitlements. Use hf:// URI instead.
+#   Non-gated models (Granite, Mistral) need no HF token. Gated models (Llama) do.
+#
+# GPU VRAM sizing (CRITICAL — this is a hard physical limit):
+#   T4 (g4dn.xlarge):  14.56 GiB VRAM — ONLY 2B models fit in fp16
+#   A10G (g5.xlarge):  24 GB VRAM — 2B, 7B, 8B models fit
+#   8B params in fp16 = ~16GB weights > T4's 14.56 GiB. WILL crash with "CUDA out of memory".
+#   Reducing --max-model-len does NOT help — that reduces KV cache, not weight memory.
+#
+# Memory sizing (system RAM, NOT GPU VRAM — weights load into VRAM):
+#   g4dn.xlarge (T4, ~14.6Gi allocatable): request 4-8Gi, limit 6-10Gi
+#   g5.xlarge (A10G, ~14.6Gi allocatable): request 8Gi, limit 10Gi
+#   g5.12xlarge (A10G x4, ~186Gi): request 100Gi, limit 140Gi
+#
+# vLLM image — auto-detect from cluster (NEVER use vllm/vllm-openai:latest):
+#   oc get configmap kserve-parameters -n redhat-ods-applications \
+#     -o jsonpath='{.data.kserve-llm-d-nvidia-cuda}'
+#   Fallback: registry.redhat.io/rhaii/vllm-cuda-rhel9:latest
+#
+# vLLM args — ALWAYS include --max-model-len and --enforce-eager for T4 GPUs.
+#   Default --max-model-len=131072 will exhaust GPU VRAM even on models that fit.
+#
+# imagePullSecrets: Only needed if global pull secret does NOT include
+# registry.redhat.io. ROSA clusters typically have it — skip.
+apiVersion: serving.kserve.io/v1alpha1
+kind: LLMInferenceService
+metadata:
+  name: <MODEL_NAME>
+  namespace: <NAMESPACE>
+  annotations:
+    alpha.maas.opendatahub.io/tiers: '[]'
+spec:
+  model:
+    uri: <MODEL_URI>
+    name: <HUGGINGFACE_MODEL_ID>
+  replicas: 1
+  router:
+    route: {}
+    gateway:
+      refs:
+        - name: maas-default-gateway
+          namespace: openshift-ingress
+  template:
+    containers:
+      - name: main
+        image: "<VLLM_IMAGE>"
+        args:
+          - "--max-model-len=4096"
+          - "--enforce-eager"
+          - "--dtype=half"
+        resources:
+          limits:
+            nvidia.com/gpu: "<GPU_COUNT>"
+            memory: <MEMORY_LIMIT>
+          requests:
+            nvidia.com/gpu: "<GPU_COUNT>"
+            memory: <MEMORY_REQUEST>

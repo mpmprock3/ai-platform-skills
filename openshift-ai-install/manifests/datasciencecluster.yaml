@@ -1,0 +1,70 @@
+# Full DataScienceCluster reference with all available components.
+# Adjust managementState per component: Managed | Removed | Unmanaged
+apiVersion: datasciencecluster.opendatahub.io/v2
+kind: DataScienceCluster
+metadata:
+  name: default-dsc
+spec:
+  components:
+    # AI Pipelines - Kubeflow Pipelines v2
+    aipipelines:
+      argoWorkflowsControllers:
+        managementState: Managed
+      managementState: Managed
+
+    # Dashboard - Web UI for OpenShift AI
+    dashboard:
+      managementState: Managed
+
+    # Feast Operator - Feature Store
+    feastoperator:
+      managementState: Removed
+
+    # KServe - Model Serving (single-model)
+    kserve:
+      managementState: Managed
+      modelsAsService:
+        managementState: Managed
+      nim:
+        managementState: Managed
+      rawDeploymentServiceConfig: Headless
+
+    # Kueue - Workload scheduling (use standalone operator instead)
+    kueue:
+      defaultClusterQueueName: default
+      defaultLocalQueueName: default
+      managementState: Removed
+
+    # Llama Stack Operator - RAG and LLM workloads
+    llamastackoperator:
+      managementState: Removed
+
+    # MLflow Operator - Experiment tracking
+    mlflowoperator:
+      managementState: Removed
+
+    # Model Registry - Kubeflow Model Registry
+    modelregistry:
+      managementState: Managed
+      registriesNamespace: rhoai-model-registries
+
+    # Ray - Distributed computing (use standalone operator instead)
+    ray:
+      managementState: Removed
+
+    # Training Operator (use standalone operator instead)
+    trainingoperator:
+      managementState: Removed
+
+    # TrustyAI - Model governance and guardrails
+    trustyai:
+      eval:
+        lmeval:
+          permitCodeExecution: allow
+          permitOnline: allow
+      managementState: Managed
+
+    # Workbenches - Jupyter notebooks
+    workbenches:
+      managementState: Managed
+      workbenchNamespace: rhods-notebooks
